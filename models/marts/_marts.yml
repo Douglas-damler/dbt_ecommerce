@@ -1,0 +1,150 @@
+version: 2
+
+models:
+  - name: mart_orders
+    description: >
+      Order-level mart joining orders, customers and payments.
+      Includes derived metrics such as delivery delays and payment totals.
+      One row per order.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - order_id
+    columns:
+      - name: order_id
+        description: Unique identifier of the order
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        description: Key to the customer dataset
+        data_tests:
+          - not_null
+      - name: customer_unique_id
+        description: True unique customer identifier across multiple orders
+      - name: customer_city
+        description: City where the customer is located
+      - name: customer_state
+        description: State where the customer is located
+      - name: order_status
+        description: Current status of the order (delivered, shipped, invoiced etc)
+        data_tests:
+          - not_null
+      - name: order_purchase_timestamp
+        description: When the order was placed
+      - name: order_approved_at
+        description: When the payment was approved
+      - name: order_delivered_customer_date
+        description: When the order was actually delivered to the customer
+      - name: order_estimated_delivery_date
+        description: Estimated delivery date shown to customer at purchase
+      - name: payment_types
+        description: Comma separated list of payment methods used for this order
+      - name: total_payment_value
+        description: Total amount paid for the order across all payment methods
+      - name: days_to_approval
+        description: Number of days between purchase and payment approval
+      - name: days_to_delivery
+        description: Number of days between purchase and actual delivery
+      - name: delivery_delay_days
+        description: Number of days the delivery was late. Zero if delivered on time
+      - name: is_late_delivery
+        description: True if the order was delivered late or is undelivered past the estimated date
+
+  - name: mart_revenue
+    description: >
+      Order item level mart joining order items, orders, products, category translations and sellers.
+      Includes derived metrics such as total item value, order item count and average item price.
+      One row per order item. Primary key is the combination of order_id and order_item_id.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - order_id
+            - order_item_id
+    columns:
+      - name: order_id
+        description: Unique identifier of the order
+        data_tests:
+          - not_null
+      - name: order_item_id
+        description: Sequential number identifying the item within the order
+        data_tests:
+          - not_null
+      - name: order_status
+        description: Current status of the order
+      - name: order_purchase_timestamp
+        description: When the order was placed
+      - name: product_id
+        description: Unique identifier of the product
+      - name: product_category_name_english
+        description: Product category in English. Defaults to Not Categorised if no category exists
+      - name: seller_id
+        description: Unique identifier of the seller
+      - name: seller_city
+        description: City where the seller is located
+      - name: seller_state
+        description: State where the seller is located
+      - name: price
+        description: Price of the item
+      - name: freight_value
+        description: Freight value for the item
+      - name: total_item_value
+        description: Total value of the item including freight (price + freight_value)
+      - name: order_item_count
+        description: Total number of items in the order
+      - name: is_multiitem_order
+        description: True if the order contains more than one item
+      - name: total_order_value
+        description: Total value of all items in the order including freight
+      - name: avg_item_price
+        description: Average price of items in the order
+
+  - name: mart_reviews
+    description: >
+      Review-level mart joining order reviews, orders, order items and sellers.
+      Includes derived metrics such as days to review, response time and sentiment flags.
+      One row per review. Primary key is review_id.
+    columns:
+      - name: review_id
+        description: Unique identifier of the review
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: Unique identifier of the order the review belongs to
+        data_tests:
+          - not_null
+      - name: review_score
+        description: Customer satisfaction score ranging from 1 to 5
+        data_tests:
+          - not_null
+      - name: review_comment_title
+        description: Comment title left by the customer in Portuguese
+      - name: review_comment_message
+        description: Full comment message left by the customer in Portuguese
+      - name: review_creation_date
+        description: Date the satisfaction survey was sent to the customer
+      - name: review_answer_timestamp
+        description: Timestamp when the customer answered the satisfaction survey
+      - name: order_status
+        description: Current status of the order at time of review
+      - name: order_purchase_timestamp
+        description: When the order was originally placed
+      - name: order_delivered_customer_date
+        description: When the order was actually delivered to the customer
+      - name: seller_id
+        description: Comma separated list of seller ids that fulfilled the order
+      - name: seller_city
+        description: Comma separated list of cities where the sellers are located
+      - name: seller_state
+        description: Comma separated list of states where the sellers are located
+      - name: days_to_review
+        description: Number of days between delivery and the review creation date
+      - name: is_positive_review
+        description: True if the review score is 4 or above
+      - name: is_negative_review
+        description: True if the review score is 2 or below
+      - name: has_comment
+        description: True if the customer left a comment message with their review
+      - name: review_response_time_hours
+        description: Number of hours between review creation and the customer submitting their answer
